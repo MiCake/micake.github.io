@@ -135,6 +135,10 @@ builder.UseAudit(opts =>
 });
 ```
 
+:::caution
+`UseSoftDeletion` 不只是一个审计开关，它同时决定 EF Core 侧的软删除行为：启用时 MiCake 为 `ISoftDeletable` 实体安装命名查询过滤器 `MiCakeQueryFilterNames.SoftDelete`（`"MiCake.SoftDelete"`），并把 `Remove` 转换为 `IsDeleted = true`；未启用时既不安装过滤器，`Remove` 也是物理删除。详见[软删除](/soft-delete/)。
+:::
+
 ### 自定义时间提供者
 
 从 MiCake 最新版本开始，审计时间通过 `TimeProvider` 提供，支持依赖注入：

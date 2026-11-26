@@ -33,7 +33,7 @@ export default defineConfig({
 				// 文档版本化：当前文档为最新版，归档版本见 versions 数组
 				// 新增版本流程：1) 在 versions 数组加新 slug 2) 启动 dev 自动归档当前版
 				starlightVersions({
-					current: { label: 'v11.0.0-preview' },
+					current: { label: 'v11.0.0' },
 					versions: [
 						{ slug: '10.0.0', label: 'v10.0.0' },
 					],

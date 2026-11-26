@@ -63,6 +63,39 @@ public class DomainException : MiCakeException
 }
 ```
 
+### MiCakeConventionException - The EF Core Convention Exception
+
+Thrown while the EF Core model is built when a MiCake convention cannot be applied safely. It **aborts model building** (this kind of failure is never downgraded to a warning and ignored):
+
+```csharp
+using MiCake.EntityFrameworkCore;
+
+public class MiCakeConventionException : InvalidOperationException
+{
+    // The entity type the convention was applied to, when known
+    public Type? EntityType { get; }
+}
+```
+
+Common triggers:
+
+- a soft-deletable entity already has an **anonymous** query filter (see [Soft Delete](/en/soft-delete/) for the named filter requirement)
+- only a derived type implements `ISoftDeletable` while its root entity type does not
+
+```csharp
+try
+{
+    // Triggers model building, for example by resolving the DbContext
+    var context = serviceProvider.GetRequiredService<AppDbContext>();
+    _ = context.Model;
+}
+catch (MiCakeConventionException ex)
+{
+    // ex.EntityType points at the entity that failed
+    logger.LogError(ex, "MiCake convention failed for {EntityType}", ex.EntityType);
+}
+```
+
 ## Using Exceptions
 
 ### In an Aggregate Root

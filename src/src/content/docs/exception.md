@@ -63,6 +63,39 @@ public class DomainException : MiCakeException
 }
 ```
 
+### MiCakeConventionException - EF Core 约定异常
+
+在构建 EF Core 模型时，如果 MiCake 的约定无法安全应用，会抛出该异常并**中止模型构建**（这类失败不会被降级为警告后忽略）：
+
+```csharp
+using MiCake.EntityFrameworkCore;
+
+public class MiCakeConventionException : InvalidOperationException
+{
+    // 触发异常的实体类型（已知时）
+    public Type? EntityType { get; }
+}
+```
+
+常见触发场景：
+
+- 可软删除实体上已存在**匿名**查询过滤器（命名过滤器的要求见[软删除](/soft-delete/)）
+- 只有派生类型实现 `ISoftDeletable`，而其根实体类型没有实现
+
+```csharp
+try
+{
+    // 触发模型构建，例如解析 DbContext
+    var context = serviceProvider.GetRequiredService<AppDbContext>();
+    _ = context.Model;
+}
+catch (MiCakeConventionException ex)
+{
+    // ex.EntityType 指出出问题的实体类型
+    logger.LogError(ex, "MiCake convention failed for {EntityType}", ex.EntityType);
+}
+```
+
 ## 使用异常
 
 ### 在聚合根中

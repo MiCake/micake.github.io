@@ -1,28 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import type { CodeStrings } from '../../i18n/landing';
 
 interface CodeWindowProps {
   className?: string;
+  /** 构建期由 Astro 注入的文案与代码片段 */
+  strings: CodeStrings;
 }
-
-const tabs = [
-  {
-    id: 'terminal',
-    label: 'Terminal',
-    icon: '⚡',
-    language: 'bash',
-    code: `❯ dotnet new install MiCake.Templates
-  Creating project...
-❯ dotnet new micake-webapi -n YourProjectName
-❯ cd YourProjectName
-❯ dotnet run
-  
-  Building...
-  🍰 MiCake initialized!
-  Now listening on: https://localhost:port
-  [Done] MiCake app is ready! ✨`,
-  },
-];
 
 // Warm Gruvbox-inspired syntax colors for dark mode
 const darkSyntaxColors = {
@@ -120,8 +104,7 @@ const highlightCode = (code: string, language: string, colors: typeof darkSyntax
   });
 };
 
-const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
-  const [activeTab, setActiveTab] = useState('program');
+const CodeWindow: React.FC<CodeWindowProps> = ({ className = '', strings }) => {
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -143,7 +126,7 @@ const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
     return () => observer.disconnect();
   }, []);
 
-  const currentTab = tabs.find(t => t.id === activeTab) || tabs[0];
+  const currentTab = strings;
   const syntaxColors = isDark ? darkSyntaxColors : lightSyntaxColors;
 
   return (
@@ -165,15 +148,15 @@ const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
               text-[var(--brand-primary)] bg-[var(--brand-primary)]/10 
               rounded-full border border-[var(--brand-primary)]/20"
           >
-            CODE EXPERIENCE
+            {strings.badge}
           </motion.span>
           
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] mb-4">
-            Simple. Clean. Elegant.
+            {strings.title}
           </h2>
           
           <p className="text-lg text-[var(--text-secondary)] max-w-2xl mx-auto">
-            Launch your project instantly with a robust template.
+            {strings.description}
           </p>
         </motion.div>
 
@@ -198,23 +181,15 @@ const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
 
               {/* Tabs */}
               <div className="flex-1 flex items-center gap-1">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
-                      transition-all duration-200
-                      ${activeTab === tab.id
-                        ? 'bg-[var(--bg-main)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-                      }
-                    `}
-                  >
-                    <span>{tab.icon}</span>
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
+                <span
+                  className="
+                    flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
+                    bg-[var(--bg-main)] text-[var(--text-primary)]
+                  "
+                >
+                  <span>{strings.tabIcon}</span>
+                  <span>{strings.tabLabel}</span>
+                </span>
               </div>
 
               {/* Copy Button */}
@@ -222,7 +197,7 @@ const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
                 onClick={() => navigator.clipboard.writeText(currentTab.code)}
                 className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]
                   hover:bg-[var(--bg-main)] transition-colors"
-                aria-label="Copy code"
+                aria-label={strings.copyAria}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -234,7 +209,7 @@ const CodeWindow: React.FC<CodeWindowProps> = ({ className = '' }) => {
             <div className="bg-[var(--bg-main)] p-6 overflow-x-auto">
               <AnimatePresence mode="wait">
                 <motion.pre
-                  key={activeTab}
+                  key={strings.language}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}

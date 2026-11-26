@@ -178,7 +178,7 @@ public async Task<Product?> GetProduct(int id)
 
 ### DbContext 配置
 
-MiCake 会自动为实现 `ISoftDeletable` 接口的实体配置查询过滤器：
+软删除的查询过滤器由 MiCake 的 EF Core 模型约定安装。继承 `MiCakeDbContext` 即可，基类的 `OnModelCreating` 已经应用了 MiCake 约定：
 
 ```csharp
 using MiCake.EntityFrameworkCore;
@@ -193,28 +193,75 @@ public class MyDbContext : MiCakeDbContext
     {
         base.OnModelCreating(modelBuilder);
         
-        // 应用 MiCake 约定（包括软删除过滤器）
-        modelBuilder.UseMiCakeConventions();
+        // MiCakeDbContext 的基类实现已应用 MiCake 约定，无需重复调用
     }
 }
 ```
 
 :::tip
-`UseMiCakeConventions()` 方法会自动为实现 `ISoftDeletable` 的实体配置全局查询过滤器，无需手动配置。
+查询过滤器只在启用软删除（`UseSoftDeletion = true`）时安装。未启用时 MiCake 不添加过滤器，删除也不会被转换。
 :::
 
-### 全局查询过滤器
+:::caution
+过滤器只负责隐藏行。把删除转换成软删除是**同一个开关**的一部分：未启用 `UseSoftDeletion` 时，`Remove` 后保存会**物理删除**该行。此时若仍需保留数据，请自行设置 `IsDeleted = true`，不要在 UoW 内调用 `Remove`。
+:::
 
-MiCake 自动为所有实现 `ISoftDeletable` 的实体添加全局查询过滤器：
+### 命名查询过滤器
+
+启用软删除后，实现了 `ISoftDeletable` 的实体会得到一个**命名**查询过滤器，名称由 `MiCakeQueryFilterNames.SoftDelete` 常量给出（值为 `"MiCake.SoftDelete"`）：
 
 ```csharp
 // MiCake 内部实现（无需手动添加）
 modelBuilder.Entity<Product>()
-    .HasQueryFilter(e => !e.IsDeleted);
-
-modelBuilder.Entity<Order>()
-    .HasQueryFilter(e => !e.IsDeleted);
+    .HasQueryFilter(MiCakeQueryFilterNames.SoftDelete, e => !e.IsDeleted);
 ```
+
+命名过滤器带来两个能力：
+
+- **精确绕过**：只跳过软删除过滤器，其他命名过滤器（例如租户过滤器）仍然生效
+- **可替换**：以同名过滤器覆盖 MiCake 的默认规则
+
+```csharp
+// 只跳过软删除过滤器
+var all = await context.Products
+    .IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])
+    .ToListAsync();
+```
+
+### 自己添加的查询过滤器必须命名
+
+EF Core 不允许同一实体类型混用匿名与命名查询过滤器，因此为可软删除实体添加的自定义过滤器必须带名称：
+
+```csharp
+// 迁移前：匿名过滤器
+modelBuilder.Entity<User>().HasQueryFilter(u => !u.IsDeleted);
+modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == tenantId);
+
+// 迁移后：命名过滤器；启用软删除时删掉软删除那一行，由 MiCake 提供
+modelBuilder.Entity<User>().HasQueryFilter(MiCakeQueryFilterNames.SoftDelete, u => !u.IsDeleted);
+modelBuilder.Entity<User>().HasQueryFilter("App.Tenant", u => u.TenantId == tenantId);
+```
+
+具体表现取决于配置位置：
+
+| 匿名过滤器配置位置 | 结果 |
+|---|---|
+| 在 MiCake 约定之前（如 `base.OnModelCreating` 之前） | 构建模型时抛出 `MiCakeConventionException`，异常中带有实体类型 |
+| 在 MiCake 约定之后（如 `base.OnModelCreating` 之后） | 由你自己的 `OnModelCreating` 代码触发 EF Core 的 `InvalidOperationException` |
+
+### 继承层次
+
+EF Core 只接受在根实体类型上配置的过滤器。MiCake 会把过滤器施加到根类型，派生类型自动继承；即使根类型本身不是 MiCake 实体类型也是如此。若只有派生类型实现 `ISoftDeletable` 而根类型没有，构建模型时抛出 `MiCakeConventionException`。
+
+### 约定诊断
+
+约定相关的问题统一记录在日志类别 `MiCake.EntityFrameworkCore.Conventions` 下：
+
+- 约定执行时抛出异常会记录为警告并继续构建模型；`MiCakeConventionException` 除外，它总是使构建失败
+- 在 MiCake 应用启动之前构建的模型没有约定引擎，约定（包括软删除过滤器）会被跳过并记录一条警告
+- `dotnet ef` 通常不会启动 MiCake 应用，因此设计时该消息以 Debug 级别记录。内置约定不改变迁移，只有会改动表结构的自定义约定才会被工具跳过
+
+使用 `AddDbContext` 注册的上下文，日志会进入应用的日志管道；直接创建的 `DbContext` 没有日志工厂时无处记录，可显式传入：`modelBuilder.UseMiCakeConventions(loggerFactory)`。
 
 ## 软删除最佳实践
 
@@ -349,12 +396,12 @@ public class DataCleanupService
 
 1. **启用软删除**：软删除功能需要在配置中显式启用（`UseSoftDeletion = true`）
 2. **查询过滤**：软删除的数据默认不会出现在查询结果中
-3. **显式包含**：使用 `IgnoreQueryFilters()` 包含已删除数据
+3. **显式包含**：使用 `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])` 只跳过软删除过滤器，`IgnoreQueryFilters()` 则跳过全部过滤器
 4. **唯一约束**：注意处理唯一性约束字段
 5. **级联删除**：考虑关联实体的软删除处理
 6. **定期清理**：建立定期清理机制，避免数据库膨胀
 7. **权限控制**：恢复和永久删除操作应该有适当的权限控制
-8. **约定配置**：确保在 DbContext 中调用 `modelBuilder.UseMiCakeConventions()` 以应用软删除过滤器
+8. **约定配置**：继承 `MiCakeDbContext` 即可获得软删除过滤器；只有自定义的 `DbContext` 需要在 `OnModelCreating` 中调用 `modelBuilder.UseMiCakeConventions()`
 
 ## 软删除接口对照表
 
@@ -371,12 +418,12 @@ MiCake 软删除功能特点：
 - **逻辑删除**：标记删除而非物理删除，数据可恢复
 - **配置简单**：实现接口并启用配置即可使用
 - **自动过滤**：查询时自动过滤已删除数据
-- **灵活控制**：可以使用 `IgnoreQueryFilters()` 包含已删除数据
+- **灵活控制**：可以使用 `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])` 只跳过软删除过滤器
 - **审计集成**：与审计功能完美集成，记录删除时间
-- **约定优于配置**：通过 `UseMiCakeConventions()` 自动应用配置
+- **命名过滤器**：过滤器名称由 `MiCakeQueryFilterNames.SoftDelete` 公开，便于精确绕过与替换
 
 核心步骤：
-1. 在配置中启用：`opts.UseSoftDeletion = true`
+1. 在配置中启用：`opts.UseSoftDeletion = true`（同时决定是否安装过滤器、是否把删除转为软删除）
 2. 实体实现接口：`ISoftDeletable` 或 `IAuditableWithSoftDeletion`
-3. DbContext 配置：调用 `modelBuilder.UseMiCakeConventions()`
+3. DbContext 继承 `MiCakeDbContext`（自定义上下文则调用 `modelBuilder.UseMiCakeConventions()`）
 4. 使用 Repository 正常操作，软删除自动生效

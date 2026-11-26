@@ -1,55 +1,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import CozySpotlightCard from './CozySpotlightCard';
+import type { FeaturesStrings } from '../../i18n/landing';
 
 interface BentoGridProps {
   className?: string;
+  /** 构建期由 Astro 注入的文案（含特性卡片列表） */
+  strings: FeaturesStrings;
 }
 
-const features = [
-  {
-    id: 'ddd',
-    title: 'DDD Tactical Patterns',
-    description: 'First-class support for Aggregate, Entity, Value Object, Domain Event, and Repository patterns. Build rich domain models that evolve with your business.',
-    icon: '🏗️',
-    size: 'large',
-    color: 'var(--brand-primary)',
-  },
-  {
-    id: 'non-intrusive',
-    title: 'Non-Intrusive',
-    description: 'Plug & play into ASP.NET Core with minimal configuration. No forced inheritance or magic conventions.',
-    icon: '🔌',
-    size: 'medium',
-    color: 'var(--brand-secondary)',
-  },
-  {
-    id: 'modular',
-    title: 'Modular Design',
-    description: 'Use only what you need. Each feature is independently packaged so your app stays lean.',
-    icon: '📦',
-    size: 'medium',
-    color: '#F97316',
-  },
-  {
-    id: 'audit',
-    title: 'Auto Audit',
-    description: 'Automatic tracking of CreatedAt, ModifiedBy, and more. Soft delete support included.',
-    icon: '📋',
-    size: 'small',
-    color: 'var(--brand-primary)',
-  },
-  {
-    id: 'events',
-    title: 'Domain Events',
-    description: 'Decouple your domain logic with powerful event dispatching.',
-    icon: '📡',
-    size: 'small',
-    color: 'var(--brand-secondary)',
-  }
-];
-
-const BentoGrid: React.FC<BentoGridProps> = ({ className = '' }) => {
+const BentoGrid: React.FC<BentoGridProps> = ({ className = '', strings }) => {
   return (
     <section className={`py-24 lg:py-32 ${className}`}>
       <div className="max-w-7xl mx-auto px-6">
@@ -69,21 +29,21 @@ const BentoGrid: React.FC<BentoGridProps> = ({ className = '' }) => {
               text-[var(--brand-primary)] bg-[var(--brand-primary)]/10 
               rounded-full border border-[var(--brand-primary)]/20"
           >
-            FEATURES
+            {strings.badge}
           </motion.span>
           
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] mb-4">
-            Everything you need
+            {strings.title}
           </h2>
           
           <p className="text-lg text-[var(--text-secondary)] max-w-2xl mx-auto">
-            A complete toolkit for building domain-driven .NET applications with confidence.
+            {strings.description}
           </p>
         </motion.div>
 
         {/* Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-          {features.map((feature, index) => (
+          {strings.items.map((feature, index) => (
             <CozySpotlightCard
               key={feature.id}
               className={`
@@ -126,7 +86,7 @@ const BentoGrid: React.FC<BentoGridProps> = ({ className = '' }) => {
                     className="mt-8 pt-6 border-t border-[var(--border-color)]"
                   >
                     <div className="flex flex-wrap gap-3">
-                      {['Aggregate', 'Entity', 'Value Object', 'Repository', 'Domain Event'].map((pattern) => (
+                      {strings.patterns.map((pattern) => (
                         <span
                           key={pattern}
                           className="px-3 py-1.5 text-sm font-mono rounded-lg

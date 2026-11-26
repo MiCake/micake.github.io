@@ -4,12 +4,15 @@ import CozyDecryptedText from "./CozyDecryptedText";
 import Magnetic from "./Magnetic";
 import CozyParticles from "./CozyParticles";
 import ShinyText from "../ShinyText";
+import type { HeroStrings } from "../../i18n/landing";
 
 interface HeroProps {
   className?: string;
+  /** 构建期由 Astro 注入的文案（含 NuGet 版本号/下载量） */
+  strings: HeroStrings;
 }
 
-const Hero: React.FC<HeroProps> = ({ className = "" }) => {
+const Hero: React.FC<HeroProps> = ({ className = "", strings }) => {
   return (
     <section
       className={`relative min-h-screen flex items-center overflow-hidden ${className}`}
@@ -33,22 +36,26 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             className="text-center lg:text-left"
           >
-            {/* Badge */}
-            <motion.div
+            {/* Badge - 版本号来自 NuGet 最新正式版（构建期注入） */}
+            <motion.a
+              href={strings.badgeHref}
+              target="_blank"
+              rel="noopener noreferrer"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.6 }}
               className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full
-                bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20"
+                bg-[var(--brand-primary)]/10 border border-[var(--brand-primary)]/20
+                hover:bg-[var(--brand-primary)]/20 transition-colors duration-200"
             >
               <span className="w-2 h-2 rounded-full bg-[var(--brand-primary)] animate-pulse" />
               <ShinyText
-                text="v10.0 Now Available"
+                text={strings.badge}
                 className="text-sm font-medium text-[var(--brand-primary)]"
                 speed={3}
                 color='var(--brand-primary)'
               />
-            </motion.div>
+            </motion.a>
 
             {/* Headline with Decrypted Effect */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-6">
@@ -58,11 +65,11 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
                 transition={{ delay: 0.3, duration: 0.6 }}
                 className="block text-[var(--text-primary)]"
               >
-                Baked for
+                {strings.titleLead}
               </motion.span>
               <span className="block mt-2">
                 <CozyDecryptedText
-                  text=".NET Experience"
+                  text={strings.titleAccent}
                   speed={35}
                   maxIterations={20}
                   className="text-[var(--brand-primary)] font-bold"
@@ -78,10 +85,9 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
               transition={{ delay: 0.5, duration: 0.6 }}
               className="text-lg sm:text-xl text-[var(--text-secondary)] max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed"
             >
-              A lightweight Domain-Driven Design toolkit for .NET. Ship faster
-              with battle-tested 
-              <span className="pl-1 text-[var(--brand-primary)]">DDD patterns</span>,
-              auto-audit, and modular architecture.
+              {strings.subtitleBefore}{" "}
+              <span className="text-[var(--brand-primary)]">{strings.subtitleHighlight}</span>
+              {strings.subtitleAfter}
             </motion.p>
 
             {/* CTA Buttons */}
@@ -93,7 +99,7 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
             >
               <Magnetic strength={0.2}>
                 <a
-                  href="/getting-started/quick-start/"
+                  href={strings.ctaPrimary.href}
                   className="
                     inline-flex items-center justify-center gap-2
                     px-8 py-4 rounded-xl font-semibold text-base
@@ -104,13 +110,13 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
                   "
                 >
                   <span>🚀</span>
-                  Get Started
+                  {strings.ctaPrimary.label}
                 </a>
               </Magnetic>
 
               <Magnetic strength={0.2}>
                 <a
-                  href="https://github.com/MiCake/MiCake"
+                  href={strings.ctaSecondary.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="
@@ -130,7 +136,7 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
                   >
                     <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
                   </svg>
-                  Star on GitHub
+                  {strings.ctaSecondary.label}
                 </a>
               </Magnetic>
             </motion.div>
@@ -142,11 +148,7 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
               transition={{ delay: 0.8, duration: 0.6 }}
               className="flex items-center justify-center lg:justify-start gap-8 mt-12 pt-8 border-t border-[var(--border-color)]"
             >
-              {[
-                { value: "10K+", label: "Downloads" },
-                { value: "100%", label: "Open Source" },
-                { value: ".NET 10", label: "Ready" },
-              ].map((stat) => (
+              {strings.stats.map((stat) => (
                 <div key={stat.label} className="text-center">
                   <div className="text-2xl font-bold text-[var(--brand-primary)] font-mono">
                     {stat.value}
@@ -244,7 +246,7 @@ const Hero: React.FC<HeroProps> = ({ className = "" }) => {
           transition={{ duration: 1.5, repeat: Infinity }}
           className="flex flex-col items-center gap-2 text-[var(--text-muted)]"
         >
-          <span className="text-sm">Scroll to explore</span>
+          <span className="text-sm">{strings.scrollHint}</span>
           <svg
             className="w-5 h-5"
             fill="none"

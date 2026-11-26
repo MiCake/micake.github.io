@@ -373,14 +373,13 @@ public async Task SubmitOrder(int orderId)
 
 ## Soft Delete Support
 
-For aggregate roots implementing the `ISoftDelete` interface, the repository automatically handles soft deletion:
+For aggregate roots implementing the `ISoftDeletable` interface, the repository turns a delete into a soft delete once soft deletion is enabled:
 
 ```csharp
-public class Product : AggregateRoot<int>, ISoftDelete
+public class Product : AggregateRoot<int>, ISoftDeletable
 {
     public string Name { get; private set; }
     public bool IsDeleted { get; set; }
-    public DateTime? DeletedTime { get; set; }
 }
 
 // Using the repository
@@ -398,7 +397,7 @@ public async Task DeleteProduct(int productId)
 // Queries automatically filter out soft-deleted data
 public async Task<List<Product>> GetActiveProducts()
 {
-    // Query() automatically adds the .Where(p => !p.IsDeleted) filter
+    // With soft deletion enabled, the named MiCake.SoftDelete filter hides deleted rows
     var products = await _productRepository.Query()
         .Where(p => p.Price > 0)
         .ToListAsync();
@@ -407,6 +406,10 @@ public async Task<List<Product>> GetActiveProducts()
     return products;
 }
 ```
+
+:::note
+`Query()` does not append `Where(!IsDeleted)` itself. The filtering comes from the EF Core named query filter `MiCakeQueryFilterNames.SoftDelete` (`"MiCake.SoftDelete"`), which is only installed when soft deletion is enabled (`UseSoftDeletion = true`); without it, `DeleteAsync` physically deletes. Use `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])` to include deleted rows.
+:::
 
 ## Audit Support
 

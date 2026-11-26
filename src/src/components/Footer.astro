@@ -1,24 +1,15 @@
 ---
-// Footer.astro - Static footer component (no hydration needed)
-const currentYear = new Date().getFullYear();
+// Footer.astro - 静态页脚（无需 hydration），文案按语言由 i18n 字典注入
+import type { LandingLocale } from '../i18n/landing';
+import { getPageStrings, LANDING_PATHS } from '../i18n/landing';
 
-const links = {
-  docs: [
-    { label: 'Quick Start', href: '/getting-started/quick-start/' },
-    { label: 'Core Concepts', href: '/getting-started/core-concepts/' },
-    { label: 'Introduction', href: '/getting-started/introduction/' },
-  ],
-  resources: [
-    { label: 'Entity', href: '/domain-driven/entity/' },
-    { label: 'Aggregate Root', href: '/domain-driven/aggregate-root/' },
-    { label: 'Repository', href: '/domain-driven/repository/' },
-  ],
-  community: [
-    { label: 'GitHub', href: 'https://github.com/MiCake/MiCake', external: true },
-    { label: 'Issues', href: 'https://github.com/MiCake/MiCake/issues', external: true },
-    { label: 'Discussions', href: 'https://github.com/MiCake/MiCake/discussions', external: true },
-  ],
-};
+export interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const currentYear = new Date().getFullYear();
+const footer = getPageStrings(locale).footer;
 ---
 
 <footer class="footer">
@@ -27,21 +18,21 @@ const links = {
     <div class="footer-top">
       <!-- Brand -->
       <div class="footer-brand">
-        <a href="/" class="footer-logo">
+        <a href={LANDING_PATHS[locale]} class="footer-logo">
           <span class="logo-icon">🍰</span>
           <span class="logo-text">MiCake</span>
         </a>
         <p class="footer-tagline">
-          A lightweight DDD toolkit for .NET developers who demand speed and elegance.
+          {footer.tagline}
         </p>
       </div>
 
       <!-- Links Grid -->
       <div class="footer-links">
         <div class="footer-column">
-          <h4 class="footer-heading">Documentation</h4>
+          <h4 class="footer-heading">{footer.headings.docs}</h4>
           <ul class="footer-list">
-            {links.docs.map((link) => (
+            {footer.docs.map((link) => (
               <li>
                 <a href={link.href} class="footer-link">{link.label}</a>
               </li>
@@ -50,9 +41,9 @@ const links = {
         </div>
 
         <div class="footer-column">
-          <h4 class="footer-heading">Resources</h4>
+          <h4 class="footer-heading">{footer.headings.resources}</h4>
           <ul class="footer-list">
-            {links.resources.map((link) => (
+            {footer.resources.map((link) => (
               <li>
                 <a href={link.href} class="footer-link">{link.label}</a>
               </li>
@@ -61,9 +52,9 @@ const links = {
         </div>
 
         <div class="footer-column">
-          <h4 class="footer-heading">Community</h4>
+          <h4 class="footer-heading">{footer.headings.community}</h4>
           <ul class="footer-list">
-            {links.community.map((link) => (
+            {footer.community.map((link) => (
               <li>
                 <a 
                   href={link.href} 
@@ -91,11 +82,9 @@ const links = {
     <!-- Bottom Section -->
     <div class="footer-bottom">
       <p class="footer-copyright">
-        © {currentYear} MiCake. Released under the MIT License.
+        © {currentYear} MiCake. {footer.copyright}
       </p>
-      <p class="footer-made">
-        Made with <span class="heart">💛</span> for the .NET community
-      </p>
+      <p class="footer-made" set:html={footer.madeWith.replace('💛', '<span class="heart">💛</span>')} />
     </div>
   </div>
 </footer>

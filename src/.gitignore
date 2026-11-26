@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# 构建期生成的 NuGet 版本缓存
+.cache/
+
 # dependencies
 node_modules/
 

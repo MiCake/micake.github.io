@@ -95,6 +95,10 @@ builder.UseAudit(opts =>
 });
 ```
 
+:::caution
+`UseSoftDeletion` is not only an audit switch; it also decides the EF Core soft delete behavior. When enabled, MiCake installs the named query filter `MiCakeQueryFilterNames.SoftDelete` (`"MiCake.SoftDelete"`) on `ISoftDeletable` entities and converts a `Remove` into `IsDeleted = true`. When disabled, no filter is installed and a `Remove` deletes the row permanently. See [Soft Delete](/en/soft-delete/).
+:::
+
 ## Automatic Filling
 
 When entities are saved, the audit fields are filled automatically:

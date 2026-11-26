@@ -1,23 +1,56 @@
 ---
+import type { LandingLocale } from '../i18n/landing';
+import { getPageStrings, LANDING_HTML_LANG, LANDING_PATHS, LANDING_LOCALES } from '../i18n/landing';
+
 export interface Props {
   title?: string;
   description?: string;
+  /** 页面语言：决定 <html lang>、canonical 与 hreflang（默认中文，与 Starlight 一致） */
+  locale?: LandingLocale;
 }
 
-const { 
-  title = 'MiCake - Lightweight DDD Framework for .NET',
-  description = 'MiCake is a lightweight Domain-Driven Design toolkit for .NET, providing DDD tactical patterns, auto-audit, soft delete, and more.'
-} = Astro.props;
+const { locale = 'zh', title, description } = Astro.props;
+
+const meta = getPageStrings(locale).meta;
+const pageTitle = title ?? meta.title;
+const pageDescription = description ?? meta.description;
+
+// canonical / hreflang：静态站点，直接用 site + 路径拼装
+const siteOrigin = (Astro.site ?? new URL('https://micake.github.io')).origin;
+const absolute = (path: string) => new URL(path, `${siteOrigin}/`).toString();
+const canonical = absolute(LANDING_PATHS[locale]);
 ---
 
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang={LANDING_HTML_LANG[locale]} class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={description} />
+    <meta name="description" content={pageDescription} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title}</title>
+    <title>{pageTitle}</title>
+
+    <!-- 多语言 SEO：canonical + hreflang 互指，避免中英文首页被视作重复内容 -->
+    <link rel="canonical" href={canonical} />
+    {LANDING_LOCALES.map((lang) => (
+      <link
+        rel="alternate"
+        hreflang={LANDING_HTML_LANG[lang]}
+        href={absolute(LANDING_PATHS[lang])}
+      />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={absolute(LANDING_PATHS.zh)} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MiCake" />
+    <meta property="og:locale" content={locale === 'zh' ? 'zh_CN' : 'en_US'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -62,7 +95,7 @@ const {
         --border-accent: rgba(255, 159, 28, 0.3);
         
         /* Typography */
-        --font-sans: 'Inter', system-ui, sans-serif;
+        --font-sans: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
         --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
       }
       

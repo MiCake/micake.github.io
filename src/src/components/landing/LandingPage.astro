@@ -1,0 +1,63 @@
+---
+// 首页（落地页）骨架 —— 中英文共用，文案全部来自 i18n 字典
+// 版本徽章的数字在构建期从 NuGet 抓取（见 src/integrations/nuget.ts）
+import type { LandingLocale } from '../../i18n/landing';
+import {
+	DOTNET_TOKEN,
+	DOWNLOADS_TOKEN,
+	formatDotNetVersion,
+	formatDownloads,
+	formatVersionBadge,
+	getPageStrings,
+} from '../../i18n/landing';
+import { getPackageInfo } from '../../integrations/nuget';
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../react/Navbar';
+import Hero from '../react/Hero';
+import BentoGrid from '../react/BentoGrid';
+import CodeWindow from '../react/CodeWindow';
+import CtaSection from './CtaSection.astro';
+import Footer from '../Footer.astro';
+
+// Tailwind 工具类（与 PostCSS 集成）
+import '../../styles/tailwind.css';
+
+export interface Props {
+	locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const page = getPageStrings(locale);
+
+// —— NuGet 最新正式版 + 下载量 + 目标框架 ——
+const pkg = await getPackageInfo();
+const tokenValues: Record<string, string> = {
+	[DOWNLOADS_TOKEN]: formatDownloads(locale, pkg.totalDownloads),
+	[DOTNET_TOKEN]: formatDotNetVersion(pkg.targetFramework),
+};
+const hero = {
+	...page.hero,
+	badge: formatVersionBadge(locale, pkg.version),
+	stats: page.hero.stats.map((stat) => ({ ...stat, value: tokenValues[stat.value] ?? stat.value })),
+};
+---
+
+<Layout title={page.meta.title} description={page.meta.description} locale={locale}>
+  <!-- Navbar - 立即交互 -->
+  <Navbar client:load strings={page.nav} />
+
+  <!-- Hero Section - 立即交互 -->
+  <Hero client:load strings={hero} />
+
+  <!-- Features Bento Grid - 滚动时交互 -->
+  <BentoGrid client:visible strings={page.features} />
+
+  <!-- Code Experience - 滚动时交互 -->
+  <CodeWindow client:visible strings={page.code} />
+
+  <!-- CTA Section - 纯静态 -->
+  <CtaSection strings={page.cta} />
+
+  <!-- Footer - 纯静态 -->
+  <Footer locale={locale} />
+</Layout>

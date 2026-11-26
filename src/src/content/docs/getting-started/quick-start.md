@@ -8,7 +8,7 @@ title: 快速开始
 
 在开始之前，请确保您的开发环境满足以下要求：
 
-- **.NET Core 10.0** 或更高版本
+- **.NET 11.0** 或更高版本
 - **Visual Studio Code** 或者 **Visual Studio 2022（或更高版本）**
 - 基本的 **C#** 和 **ASP.NET Core** 知识
 - 了解 **Entity Framework Core** 基础（可选）

@@ -8,7 +8,7 @@ This guide will help you create an `ASP.NET Core` application based on MiCake us
 
 Before you begin, make sure your development environment meets the following requirements:
 
-- **.NET Core 10.0** or later
+- **.NET 11.0** or later
 - **Visual Studio Code** or **Visual Studio 2022 (or later)**
 - Basic knowledge of **C#** and **ASP.NET Core**
 - Basic understanding of **Entity Framework Core** (optional)

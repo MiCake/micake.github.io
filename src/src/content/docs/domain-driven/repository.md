@@ -373,14 +373,13 @@ public async Task SubmitOrder(int orderId)
 
 ## 软删除支持
 
-对于实现了 `ISoftDelete` 接口的聚合根，仓储会自动处理软删除：
+对于实现了 `ISoftDeletable` 接口的聚合根，启用软删除后仓储会把删除转换为软删除：
 
 ```csharp
-public class Product : AggregateRoot<int>, ISoftDelete
+public class Product : AggregateRoot<int>, ISoftDeletable
 {
     public string Name { get; private set; }
     public bool IsDeleted { get; set; }
-    public DateTime? DeletedTime { get; set; }
 }
 
 // 使用仓储
@@ -398,7 +397,7 @@ public async Task DeleteProduct(int productId)
 // 查询时自动过滤软删除的数据
 public async Task<List<Product>> GetActiveProducts()
 {
-    // Query() 自动添加 .Where(p => !p.IsDeleted) 过滤器
+    // 启用软删除后，命名过滤器 MiCake.SoftDelete 自动排除已删除行
     var products = await _productRepository.Query()
         .Where(p => p.Price > 0)
         .ToListAsync();
@@ -407,6 +406,10 @@ public async Task<List<Product>> GetActiveProducts()
     return products;
 }
 ```
+
+:::note
+`Query()` 不会自己拼 `Where(!IsDeleted)`。过滤来自 EF Core 的命名查询过滤器 `MiCakeQueryFilterNames.SoftDelete`（`"MiCake.SoftDelete"`），只有在启用软删除（`UseSoftDeletion = true`）时才安装；未启用时 `DeleteAsync` 同样是物理删除。需要包含已删除行时使用 `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])`。
+:::
 
 ## 审计支持
 

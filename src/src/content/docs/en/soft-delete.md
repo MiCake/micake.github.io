@@ -178,7 +178,7 @@ public async Task<Product?> GetProduct(int id)
 
 ### DbContext Configuration
 
-MiCake automatically configures query filters for entities that implement the `ISoftDeletable` interface:
+Query filters for soft delete are installed by MiCake's EF Core model conventions. Inheriting `MiCakeDbContext` is enough, because the base `OnModelCreating` already applies MiCake conventions:
 
 ```csharp
 using MiCake.EntityFrameworkCore;
@@ -193,28 +193,75 @@ public class MyDbContext : MiCakeDbContext
     {
         base.OnModelCreating(modelBuilder);
         
-        // Apply MiCake conventions (including the soft delete filter)
-        modelBuilder.UseMiCakeConventions();
+        // The MiCakeDbContext base already applies MiCake conventions; no duplicate call needed
     }
 }
 ```
 
 :::tip
-The `UseMiCakeConventions()` method automatically configures global query filters for entities implementing `ISoftDeletable`, so no manual configuration is needed.
+The query filter is installed only when soft deletion is enabled (`UseSoftDeletion = true`). Without it, MiCake adds no filter and a remove is not converted.
 :::
 
-### Global Query Filters
+:::caution
+The filter only hides rows. Converting a remove into a soft delete is part of the **same switch**: without `UseSoftDeletion`, removing an entity and saving deletes the row **permanently**. If you still need to keep the data, set `IsDeleted = true` yourself instead of removing the entity.
+:::
 
-MiCake automatically adds global query filters for all entities implementing `ISoftDeletable`:
+### Named Query Filter
+
+Once soft delete is enabled, entities implementing `ISoftDeletable` get a **named** query filter whose name comes from the `MiCakeQueryFilterNames.SoftDelete` constant (the value is `"MiCake.SoftDelete"`):
 
 ```csharp
 // MiCake internal implementation (no need to add manually)
 modelBuilder.Entity<Product>()
-    .HasQueryFilter(e => !e.IsDeleted);
-
-modelBuilder.Entity<Order>()
-    .HasQueryFilter(e => !e.IsDeleted);
+    .HasQueryFilter(MiCakeQueryFilterNames.SoftDelete, e => !e.IsDeleted);
 ```
+
+A named filter buys you two things:
+
+- **Precise bypass**: skip only the soft delete filter while other named filters (a tenant filter, for example) still apply
+- **Replaceable**: override MiCake's default rule with a filter of the same name
+
+```csharp
+// Skip only the soft delete filter
+var all = await context.Products
+    .IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])
+    .ToListAsync();
+```
+
+### Your Own Query Filters Must Be Named
+
+EF Core does not allow one entity type to mix an anonymous and a named query filter, so any filter you add to a soft-deletable entity must have a name:
+
+```csharp
+// Before: anonymous filters
+modelBuilder.Entity<User>().HasQueryFilter(u => !u.IsDeleted);
+modelBuilder.Entity<User>().HasQueryFilter(u => u.TenantId == tenantId);
+
+// After: named filters; drop the soft delete line when UseSoftDeletion is enabled, MiCake adds it
+modelBuilder.Entity<User>().HasQueryFilter(MiCakeQueryFilterNames.SoftDelete, u => !u.IsDeleted);
+modelBuilder.Entity<User>().HasQueryFilter("App.Tenant", u => u.TenantId == tenantId);
+```
+
+What happens to an anonymous filter depends on where it is configured:
+
+| Where the anonymous filter is configured | Result |
+|---|---|
+| Before MiCake's conventions run (for example before `base.OnModelCreating`) | Model building throws `MiCakeConventionException`, naming the entity type |
+| After MiCake's conventions (for example after `base.OnModelCreating`) | EF Core throws `InvalidOperationException` from your own `OnModelCreating` code |
+
+### Hierarchies
+
+EF Core accepts filters on the root entity type only. MiCake applies the filter to the root, even when the root itself is not a MiCake entity type, and derived types inherit it. If only a derived type implements `ISoftDeletable` and its root does not, model building throws `MiCakeConventionException`.
+
+### Convention Diagnostics
+
+Convention problems are logged under the category `MiCake.EntityFrameworkCore.Conventions`:
+
+- a convention that throws is logged as a warning and model building continues, except for `MiCakeConventionException`, which always fails the build
+- a model built before the MiCake application has started has no convention engine; conventions, including the soft delete filter, are skipped and a warning is logged
+- `dotnet ef` normally does not start the MiCake application, so the message is logged at debug level at design time. The built-in conventions do not change migrations; a custom convention that does change the schema would be skipped by the tooling
+
+Logs reach your application's log sinks when the context is registered with `AddDbContext`. A `DbContext` you create directly with no logger factory logs nowhere; pass one explicitly with `modelBuilder.UseMiCakeConventions(loggerFactory)`.
 
 ## Soft Delete Best Practices
 
@@ -349,12 +396,12 @@ The example calls `DbContext.SaveChangesAsync()` directly (bypassing repositorie
 
 1. **Enable soft delete**: The soft delete feature must be explicitly enabled in the configuration (`UseSoftDeletion = true`)
 2. **Query filtering**: Soft-deleted data does not appear in query results by default
-3. **Include explicitly**: Use `IgnoreQueryFilters()` to include deleted data
+3. **Include explicitly**: Use `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])` to skip only the soft delete filter, or `IgnoreQueryFilters()` to skip every filter
 4. **Unique constraints**: Pay attention to handling fields with unique constraints
 5. **Cascade delete**: Consider soft delete handling for related entities
 6. **Periodic cleanup**: Establish a periodic cleanup mechanism to avoid database bloat
 7. **Permission control**: Restore and permanent delete operations should have appropriate permission control
-8. **Convention configuration**: Make sure to call `modelBuilder.UseMiCakeConventions()` in the DbContext to apply the soft delete filter
+8. **Convention configuration**: Inheriting `MiCakeDbContext` is enough to get the soft delete filter; only a custom `DbContext` needs `modelBuilder.UseMiCakeConventions()` in `OnModelCreating`
 
 ## Soft Delete Interface Reference
 
@@ -371,12 +418,12 @@ Features of the MiCake soft delete feature:
 - **Logical deletion**: Marks deletion instead of physical deletion, data can be recovered
 - **Simple configuration**: Implement the interface and enable the configuration to use it
 - **Automatic filtering**: Deleted data is automatically filtered out in queries
-- **Flexible control**: You can use `IgnoreQueryFilters()` to include deleted data
+- **Flexible control**: You can use `IgnoreQueryFilters([MiCakeQueryFilterNames.SoftDelete])` to skip only the soft delete filter
 - **Audit integration**: Integrates perfectly with the audit feature, recording the deletion time
-- **Convention over configuration**: Automatically applied through `UseMiCakeConventions()`
+- **Named filter**: The filter name is published as `MiCakeQueryFilterNames.SoftDelete`, so it can be bypassed or replaced precisely
 
 Core steps:
-1. Enable it in the configuration: `opts.UseSoftDeletion = true`
+1. Enable it in the configuration: `opts.UseSoftDeletion = true` (this also decides whether the filter is installed and whether removes become soft deletes)
 2. Implement the interface on the entity: `ISoftDeletable` or `IAuditableWithSoftDeletion`
-3. DbContext configuration: call `modelBuilder.UseMiCakeConventions()`
+3. Inherit `MiCakeDbContext` (a custom context calls `modelBuilder.UseMiCakeConventions()`)
 4. Use the Repository normally, soft delete takes effect automatically

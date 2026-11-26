@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import type { NavStrings } from '../../i18n/landing';
 
 interface NavbarProps {
   className?: string;
+  /** 构建期由 Astro 注入的文案（纯数据，避免 hydration 不一致） */
+  strings: NavStrings;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
+const Navbar: React.FC<NavbarProps> = ({ className = '', strings }) => {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -58,18 +61,14 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
     window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: newTheme } }));
   };
 
-  const navLinks = [
-    { label: 'Docs', href: '/getting-started/introduction/' },
-    { label: 'API', href: '/domain-driven/entity/' },
-    { label: 'Utilities', href: '/utilities/overview/' },
-  ];
+  const navLinks = strings.links;
 
   return (
     <motion.nav
-      initial={{ y: -100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+      initial={{ x: '-50%', y: -100, opacity: 0 }}
+      animate={{ x: '-50%', y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 ${className}`}
+      className={`fixed top-4 left-1/2 z-50 ${className}`}
     >
       {/* Glassmorphism Capsule */}
       <div
@@ -85,11 +84,11 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
       >
         {/* Logo */}
         <a 
-          href="/" 
+          href={strings.logoHref} 
           className="flex items-center gap-2 pr-4 border-r border-[var(--border-color)]"
         >
           <span className="text-2xl">🍰</span>
-          <span className="font-semibold text-[var(--text-primary)] hidden sm:inline">
+          <span className="font-semibold text-[var(--text-primary)] hidden sm:inline whitespace-nowrap">
             MiCake
           </span>
         </a>
@@ -101,7 +100,7 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
               key={link.label}
               href={link.href}
               className="
-                px-3 py-1.5 rounded-lg text-sm font-medium
+                px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0
                 text-[var(--text-secondary)] hover:text-[var(--text-primary)]
                 hover:bg-[var(--brand-primary)]/10
                 transition-colors duration-200
@@ -125,7 +124,7 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
             transition-colors duration-200
           "
           whileTap={{ scale: 0.95 }}
-          aria-label="Toggle theme"
+          aria-label={strings.themeAria}
         >
           <AnimatePresence mode="wait">
             {theme === 'dark' ? (
@@ -170,9 +169,36 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
           </AnimatePresence>
         </motion.button>
 
+        {/* Language Switch */}
+        <a
+          href={strings.langSwitch.href}
+          aria-label={strings.langSwitch.ariaLabel}
+          title={strings.langSwitch.ariaLabel}
+          className="
+            h-10 px-3 rounded-xl shrink-0 whitespace-nowrap
+            flex items-center gap-1.5
+            text-xs font-semibold
+            text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+            bg-[var(--brand-primary)]/10 hover:bg-[var(--brand-primary)]/20
+            transition-colors duration-200
+          "
+        >
+          <svg
+            className="w-4 h-4 hidden min-[400px]:block"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18" />
+          </svg>
+          <span>{strings.langSwitch.label}</span>
+        </a>
+
         {/* GitHub Link */}
         <a
-          href="https://github.com/MiCake/MiCake"
+          href={strings.githubHref}
           target="_blank"
           rel="noopener noreferrer"
           className="
@@ -182,7 +208,7 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
             hover:bg-[var(--bg-surface-hover)]
             transition-colors duration-200
           "
-          aria-label="GitHub"
+          aria-label={strings.githubAria}
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
@@ -196,7 +222,7 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
             text-[var(--text-secondary)] hover:text-[var(--text-primary)]
             hover:bg-[var(--bg-surface-hover)] transition-colors"
           whileTap={{ scale: 0.95 }}
-          aria-label="Menu"
+          aria-label={strings.menuAria}
         >
           <motion.svg
             className="w-5 h-5"
@@ -243,6 +269,18 @@ const Navbar: React.FC<NavbarProps> = ({ className = '' }) => {
                 {link.label}
               </a>
             ))}
+            <a
+              href={strings.langSwitch.href}
+              aria-label={strings.langSwitch.ariaLabel}
+              className="
+                block px-4 py-3 rounded-xl text-sm font-medium
+                text-[var(--text-secondary)] hover:text-[var(--text-primary)]
+                hover:bg-[var(--brand-primary)]/10
+                transition-colors duration-200
+              "
+            >
+              🌐 {strings.langSwitch.label}
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

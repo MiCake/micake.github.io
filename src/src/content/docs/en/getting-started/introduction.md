@@ -105,7 +105,7 @@ MiCake is particularly suitable for the following scenarios:
 
 ### Development Environment
 
-- **.NET Core 10.0** or later
+- **.NET 11.0** or later
 - **Visual Studio Code** (recommended)
 - or **Visual Studio 2026** or later
 
@@ -149,7 +149,7 @@ MiCake follows Semantic Versioning (SemVer):
 - **Minor version**: backward-compatible feature additions
 - **Patch version**: backward-compatible bug fixes
 
-The current version supports .NET 10.0+, and will continue to follow new .NET releases in the future.
+The current version supports .NET 11.0+, and will continue to follow new .NET releases in the future.
 
 ## Next Steps
 

@@ -42,7 +42,7 @@
   --sl-color-black: var(--bg-main);
   
   /* Typography */
-  --sl-font: 'Inter', system-ui, sans-serif;
+  --sl-font: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   --sl-font-mono: 'JetBrains Mono', monospace;
 }
 
